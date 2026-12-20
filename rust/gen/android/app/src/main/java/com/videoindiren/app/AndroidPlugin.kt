@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -286,6 +287,28 @@ class AndroidPlugin(private val activity: Activity) : Plugin(activity) {
   fun clearCookies(invoke: Invoke) {
     CookieManager.getInstance().removeAllCookies { CookieManager.getInstance().flush() }
     invoke.resolve(savedResult(false))
+  }
+
+  @Command
+  fun copyCookies(invoke: Invoke) {
+    val path = invoke.parseArgs(CookieArgs::class.java).path
+    val file = File(path)
+    if (!file.isFile) {
+      invoke.reject("Kopyalanacak kayıtlı çerez yok.")
+      return
+    }
+    try {
+      val text = file.readText(Charsets.UTF_8)
+      if (text.isBlank()) {
+        invoke.reject("Kopyalanacak kayıtlı çerez yok.")
+        return
+      }
+      val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+      clipboard.setPrimaryClip(ClipData.newPlainText("cookies.txt", text))
+      invoke.resolve()
+    } catch (e: Exception) {
+      invoke.reject(e.message ?: e.toString())
+    }
   }
 
   @Command

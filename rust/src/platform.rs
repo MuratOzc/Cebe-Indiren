@@ -156,8 +156,16 @@ pub async fn clear_cookies() -> Result<bool, String> {
     Err(BROWSER_COOKIES.to_string())
 }
 
+pub async fn copy_cookies() -> Result<(), String> {
+    Err(BROWSER_COOKIES.to_string())
+}
+
 pub fn cookies_saved() -> bool {
     false
+}
+
+pub fn cookies_info() -> crate::commands::CookiesInfo {
+    crate::commands::CookiesInfo::default()
 }
 
 pub fn hide_path(path: &Path) {

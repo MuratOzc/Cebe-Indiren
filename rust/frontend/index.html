@@ -310,9 +310,22 @@
     <dialog id="cookiesDialog" class="sheet" aria-labelledby="cookiesTitle">
         <h2 id="cookiesTitle">Çerezler</h2>
         <p id="cookiesState" class="sheet-note"></p>
+        <div class="cookie-sites" aria-label="Hızlı giriş">
+            <button class="chip" type="button" data-sign-in="https://www.youtube.com/">YouTube</button>
+            <button class="chip" type="button" data-sign-in="https://www.instagram.com/accounts/login/">Instagram</button>
+            <button class="chip" type="button" data-sign-in="https://x.com/i/flow/login">X</button>
+            <button class="chip" type="button" data-sign-in="https://www.tiktok.com/login">TikTok</button>
+            <button class="chip" type="button" data-sign-in="https://www.reddit.com/login/">Reddit</button>
+        </div>
+        <div class="cookie-url-row">
+            <input type="url" id="cookieSiteInput" placeholder="Başka site (ör. twitch.tv)"
+                autocomplete="off" spellcheck="false" aria-label="Giriş yapılacak site adresi">
+            <button id="cookieSignInBtn" class="btn" type="button">Giriş yap</button>
+        </div>
         <div class="sheet-actions">
+            <button id="copyCookiesBtn" class="btn" type="button">Kopyala</button>
             <button id="importCookiesBtn" class="btn" type="button">cookies.txt içe aktar</button>
-            <button id="clearCookiesBtn" class="btn" type="button">Çerezleri sil</button>
+            <button id="clearCookiesBtn" class="btn" type="button">Sil</button>
         </div>
         <form method="dialog"><button class="btn" type="submit">Kapat</button></form>
     </dialog>

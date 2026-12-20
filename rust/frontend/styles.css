@@ -1215,6 +1215,61 @@ kbd {
     margin-left: 0;
 }
 
+.cookie-sites {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.chip {
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--field-line);
+    border-radius: 999px;
+    background: var(--fill);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--ease), border-color var(--ease);
+}
+
+.chip:hover {
+    background: var(--fill-strong);
+    border-color: var(--accent-ink);
+}
+
+.cookie-url-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.cookie-url-row input {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--field-line);
+    border-radius: 9px;
+    background: var(--field);
+    color: var(--ink);
+    outline: 0;
+    user-select: text;
+    transition: border-color var(--ease);
+}
+
+.cookie-url-row input:focus {
+    border-color: var(--accent-ink);
+    outline: 1px solid var(--accent-ink);
+    outline-offset: 0;
+}
+
+.cookie-url-row .btn {
+    margin-left: 0;
+}
+
 .sign-in-row {
     margin-top: 10px;
 }

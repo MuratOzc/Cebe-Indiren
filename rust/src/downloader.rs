@@ -280,7 +280,7 @@ fn known_error_message(raw: &str) -> Option<&'static str> {
     } else if has(&["not a bot"]) {
         "Site bot doğrulaması istiyor. Tarayıcınızda siteye giriş yapıp tekrar deneyin."
     } else if has(&["private video", "video is private"]) {
-        "Bu video gizli."
+        "Bu video gizli. Tarayıcınızda siteye giriş yapıp tekrar deneyin."
     } else if has(&["in your country", "geo-restricted", "geo restricted", "from your location"]) {
         "Bu video bulunduğunuz ülkede kullanılamıyor."
     } else if has(&["live event will begin", "premieres in", "premiere will begin"]) {
@@ -295,7 +295,23 @@ fn known_error_message(raw: &str) -> Option<&'static str> {
         "Çok fazla istek gönderildi. Biraz sonra tekrar deneyin."
     } else if has(&["ffmpeg", "ffprobe"]) && has(&["not found", "not installed"]) {
         "FFmpeg bileşenleri bulunamadı. Uygulamayı yeniden başlatın."
-    } else if has(&["login required", "log in", "sign in", "logged-in", "members-only", "members only"]) {
+    } else if has(&[
+        "login required",
+        "log in",
+        "log-in",
+        "sign in",
+        "sign-in",
+        "logged-in",
+        "members-only",
+        "members only",
+        "http error 401",
+        "unauthorized",
+        "authentication",
+        "nsfw",
+        "rate-limit reached",
+        "empty media response",
+        "cookies",
+    ]) {
         "Bu içerik oturum gerektiriyor. Tarayıcınızda siteye giriş yapıp tekrar deneyin."
     } else if has(&["http error 403"]) {
         "Site erişimi reddetti (403). Tarayıcınızda siteye giriş yapıp tekrar deneyin."

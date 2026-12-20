@@ -96,6 +96,9 @@ const el = {
     cookiesBtn: $('cookiesBtn'),
     cookiesDialog: $('cookiesDialog'),
     cookiesState: $('cookiesState'),
+    cookieSiteInput: $('cookieSiteInput'),
+    cookieSignInBtn: $('cookieSignInBtn'),
+    copyCookiesBtn: $('copyCookiesBtn'),
     importCookiesBtn: $('importCookiesBtn'),
     clearCookiesBtn: $('clearCookiesBtn'),
     patchNotesTitle: $('patchNotesTitle'),
@@ -491,8 +494,10 @@ async function fetchInfoForUrl() {
 
     if (!data) {
         showPreview('error', { title: failure });
+        offerSignIn({ url, retryInfo: true }, failure);
         return;
     }
+    hideSignIn();
 
     lastFetchedUrl = url;
     lastInfo = data;
@@ -994,6 +999,8 @@ async function startDownload(override) {
 
     if (batch) {
         reportBatchOutcome(done, failed, cancelled);
+        const authFailure = failed.find(({ message }) => looksLikeSignInError(message));
+        if (authFailure) offerSignIn(authFailure.request, authFailure.message);
     } else if (cancelled) {
         setStatus("İndirme iptal edildi.", 'info');
     } else if (failed.length) {
@@ -1206,13 +1213,17 @@ function modalOpen() {
 
 let signInRequest = null;
 
+function looksLikeSignInError(message) {
+    return /giriş yap|oturum|gizli|cookie|çerez|login|sign.?in|403|401|forbidden|unauthorized|bot|yaş/i.test(String(message || ""));
+}
+
 function hideSignIn() {
     signInRequest = null;
     el.signInRow.classList.add('hidden');
 }
 
 function offerSignIn(request, message) {
-    if (!IS_ANDROID || !/giriş yap/i.test(message)) return;
+    if (!IS_ANDROID || !looksLikeSignInError(message)) return;
     signInRequest = request;
     el.signInRow.classList.remove('hidden');
 }
@@ -1223,7 +1234,13 @@ async function signInAndRetry() {
     hideSignIn();
     try {
         if (await invoke('sign_in', { url: request.url })) {
-            startDownload(request);
+            if (request.retryInfo) {
+                lastFetchedUrl = "";
+                setStatus("Çerezler kaydedildi.", 'success');
+                fetchInfoForUrl();
+            } else {
+                startDownload(request);
+            }
         } else {
             setStatus("Giriş tamamlanmadı; çerez kaydedilmedi.", 'info');
             offerSignIn(request, "giriş yap");
@@ -1234,15 +1251,18 @@ async function signInAndRetry() {
 }
 
 async function refreshCookiesState(note) {
-    let saved = false;
+    let info = { saved: false, count: 0, domains: [] };
     try {
-        saved = await invoke('cookies_saved');
+        info = await invoke('get_cookies_info');
     } catch (e) {
         console.error("Failed to read cookie state", e);
     }
-    el.cookiesState.textContent = note || (saved
-        ? "Kayıtlı çerezler var; oturum isteyen videolarda kullanılır."
-        : "Kayıtlı çerez yok. Oturum isteyen bir videoda \"Giriş yap\" düğmesi çıkar; bilgisayardan dışa aktarılmış bir cookies.txt da içe aktarabilirsiniz.");
+    const saved = Boolean(info && info.saved);
+    const summary = saved
+        ? `${info.count} çerez kayıtlı${info.domains?.length ? `: ${info.domains.join(', ')}` : ""}.`
+        : "Kayıtlı çerez yok. Aşağıdan bir site seçip uygulama içinden giriş yapabilir veya cookies.txt içe aktarabilirsiniz.";
+    el.cookiesState.textContent = note ? `${note} ${saved ? summary : ""}`.trim() : summary;
+    el.copyCookiesBtn.disabled = !saved;
     el.clearCookiesBtn.disabled = !saved;
 }
 
@@ -1251,10 +1271,32 @@ async function openCookies() {
     el.cookiesDialog.showModal();
 }
 
+async function signInFromDialog(rawUrl) {
+    const input = String(rawUrl || "").trim();
+    const fallback = parseLinks(el.urlInput.value)[0] || "https://www.youtube.com/";
+    const target = input || fallback;
+    try {
+        const saved = await invoke('sign_in', { url: target });
+        if (saved) {
+            el.cookieSiteInput.value = "";
+            await refreshCookiesState("Çerezler kaydedildi.");
+            if (el.previewCard.classList.contains('error')) {
+                lastFetchedUrl = "";
+                fetchInfoForUrl();
+            }
+        } else {
+            await refreshCookiesState("Giriş tamamlanmadı.");
+        }
+    } catch (e) {
+        await refreshCookiesState(errorText(e, "Giriş ekranı açılamadı."));
+    }
+}
+
 async function runCookieAction(command, doneNote) {
     try {
         const changed = await invoke(command);
-        await refreshCookiesState(changed || command === 'clear_cookies' ? doneNote : "");
+        const showNote = command === 'clear_cookies' || command === 'copy_cookies' || changed;
+        await refreshCookiesState(showNote ? doneNote : "");
     } catch (e) {
         await refreshCookiesState(errorText(e, "İşlem başarısız."));
     }
@@ -1629,6 +1671,7 @@ function setupShortcuts() {
                 e.preventDefault();
                 if (el.shortcutsDialog.open) el.shortcutsDialog.close();
                 if (el.patchNotesDialog.open) el.patchNotesDialog.close();
+                if (el.cookiesDialog.open) el.cookiesDialog.close();
             }
             return;
         }
@@ -1663,6 +1706,7 @@ function init() {
         if (el.status.classList.contains('error') || el.status.classList.contains('info')) {
             setStatus("");
         }
+        hideSignIn();
         const links = parseLinks(el.urlInput.value);
         if (clipLinks.length && clipLinks.every((link) => links.includes(link))) {
             hideClipChip();
@@ -1780,6 +1824,17 @@ function init() {
     el.cookiesDialog.addEventListener('click', (e) => {
         if (e.target === el.cookiesDialog) el.cookiesDialog.close();
     });
+    for (const chip of el.cookiesDialog.querySelectorAll('[data-sign-in]')) {
+        chip.addEventListener('click', () => signInFromDialog(chip.dataset.signIn));
+    }
+    el.cookieSignInBtn.addEventListener('click', () => signInFromDialog(el.cookieSiteInput.value));
+    el.cookieSiteInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing) {
+            e.preventDefault();
+            signInFromDialog(el.cookieSiteInput.value);
+        }
+    });
+    el.copyCookiesBtn.addEventListener('click', () => runCookieAction('copy_cookies', "Çerezler panoya kopyalandı."));
     el.importCookiesBtn.addEventListener('click', () => runCookieAction('import_cookies', "Çerezler içe aktarıldı."));
     el.clearCookiesBtn.addEventListener('click', () => runCookieAction('clear_cookies', "Çerezler silindi."));
     refreshThemeToggle();

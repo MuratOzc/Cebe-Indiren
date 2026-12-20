@@ -81,6 +81,51 @@ pub async fn clipboard_links() -> Vec<String> {
         .unwrap_or_default()
 }
 
+#[derive(Debug, Default, Serialize, PartialEq, Eq)]
+pub struct CookiesInfo {
+    pub saved: bool,
+    pub count: usize,
+    pub domains: Vec<String>,
+}
+
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn parse_cookies_info(text: &str) -> CookiesInfo {
+    let mut count = 0usize;
+    let mut raw_domains = std::collections::BTreeSet::new();
+    for line in text.lines() {
+        let cookie = line.strip_prefix("#HttpOnly_").unwrap_or(line).trim();
+        if cookie.is_empty() || cookie.starts_with('#') {
+            continue;
+        }
+        let mut fields = cookie.split('\t');
+        let Some(domain) = fields.next() else {
+            continue;
+        };
+        if fields.count() != 6 {
+            continue;
+        }
+        count += 1;
+        let clean = domain.trim_start_matches('.').to_lowercase();
+        if !clean.is_empty() {
+            raw_domains.insert(clean);
+        }
+    }
+    let domains: Vec<String> = raw_domains
+        .iter()
+        .filter(|domain| {
+            !raw_domains
+                .iter()
+                .any(|other| other != *domain && domain.ends_with(&format!(".{other}")))
+        })
+        .cloned()
+        .collect();
+    CookiesInfo {
+        saved: count > 0,
+        count,
+        domains,
+    }
+}
+
 #[tauri::command]
 pub async fn sign_in(url: String) -> Result<bool, String> {
     platform::sign_in(url).await
@@ -97,8 +142,18 @@ pub async fn clear_cookies() -> Result<bool, String> {
 }
 
 #[tauri::command]
+pub async fn copy_cookies() -> Result<(), String> {
+    platform::copy_cookies().await
+}
+
+#[tauri::command]
 pub fn cookies_saved() -> bool {
     platform::cookies_saved()
+}
+
+#[tauri::command]
+pub fn get_cookies_info() -> CookiesInfo {
+    platform::cookies_info()
 }
 
 #[tauri::command]
@@ -356,5 +411,25 @@ mod tests {
         assert!(links_in("ftp://a.b/c").is_empty());
         let many = vec!["https://a.b/c"; MAX_CLIPBOARD_LINKS + 1].join("\n");
         assert!(links_in(&many).is_empty());
+    }
+
+    #[test]
+    fn cookies_info_summarizes_netscape_domains() {
+        let sample = "\
+# Netscape HTTP Cookie File
+.youtube.com\tTRUE\t/\tTRUE\t1900000000\tSID\tabc
+#HttpOnly_.m.youtube.com\tTRUE\t/\tTRUE\t1900000000\tHSID\tdef
+.instagram.com\tTRUE\t/\tTRUE\t1900000000\tsessionid\t123
+bad line
+";
+        assert_eq!(
+            parse_cookies_info(sample),
+            CookiesInfo {
+                saved: true,
+                count: 3,
+                domains: vec!["instagram.com".to_string(), "youtube.com".to_string()],
+            }
+        );
+        assert_eq!(parse_cookies_info("# only comments\n"), CookiesInfo::default());
     }
 }

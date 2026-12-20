@@ -82,8 +82,25 @@ pub async fn clear_cookies() -> Result<bool, String> {
     cookie_call("clearCookies", None).await
 }
 
+pub async fn copy_cookies() -> Result<(), String> {
+    let file = android::cookies_file().to_string_lossy().into_owned();
+    tauri::async_runtime::spawn_blocking(move || {
+        let payload = serde_json::json!({ "path": file, "url": "" });
+        android::call::<serde_json::Value>("copyCookies", payload).map(drop)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 pub fn cookies_saved() -> bool {
     android::cookies_file().is_file()
+}
+
+pub fn cookies_info() -> crate::commands::CookiesInfo {
+    match std::fs::read_to_string(android::cookies_file()) {
+        Ok(text) => crate::commands::parse_cookies_info(&text),
+        Err(_) => crate::commands::CookiesInfo::default(),
+    }
 }
 
 pub async fn pick_folder(initial: String) -> Result<Option<String>, String> {
