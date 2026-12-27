@@ -99,6 +99,11 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-process:2.10.0")
     implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
     implementation("io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1")
+    constraints {
+        implementation("com.fasterxml.jackson.core:jackson-databind:2.23.1")
+        implementation("commons-io:commons-io:2.22.0")
+        implementation("org.apache.commons:commons-compress:1.28.0")
+    }
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.4")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.0")
